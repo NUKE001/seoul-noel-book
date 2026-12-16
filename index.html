@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta name="screen-orientation" content="landscape">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#051c25">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>首尔圣诞考察手记 · 互动纸艺书</title>
+<meta name="description" content="拖动四位旅伴，点亮 28 处纸景。两天的首尔商业设计之旅，附四分钟有声动画。">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="首尔圣诞考察手记 · Seoul Noel Study">
+<meta property="og:description" content="摆好四个木纹纸偶，点亮首尔的橱窗，拍一张属于自己的圣诞合影。">
+<meta property="og:image" content="https://nuke001.github.io/seoul-noel-book/jacket.jpg">
+<meta property="og:image:width" content="1920"><meta property="og:image:height" content="1080">
+<meta property="og:url" content="https://nuke001.github.io/seoul-noel-book/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23092732'/%3E%3Cpath fill='%23fbdc99' d='M24 2 Q26 22 46 24 Q26 26 24 46 Q22 26 2 24 Q22 22 24 2'/%3E%3C/svg%3E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="首尔纸艺书">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="x5-orientation" content="landscape">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon.png">
+<style>
+:root{--h:100vh;--w:100vw;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+@supports(height:100dvh){:root{--h:100dvh;--w:100dvw}}
+html,body{margin:0;padding:0;overflow:hidden;width:100%;height:100%;background:#031b25;color:#f9d99c;overscroll-behavior:none}
+#frame{display:block;background:#031b25;border:0;position:fixed;left:var(--l);top:var(--t);width:calc(var(--w) - var(--l) - var(--r));height:calc(var(--h) - var(--t) - var(--b));transform-origin:0 0}
+@media (orientation:portrait) and (max-width:1024px){
+ #frame{left:calc(var(--w) - var(--r));width:calc(var(--h) - var(--t) - var(--b));height:calc(var(--w) - var(--l) - var(--r));transform:rotate(90deg)}
+}
+#unfold{position:fixed;inset:0;margin:0;display:grid;place-content:center;gap:1em;background:radial-gradient(ellipse,#11454d,#031821);text-align:center;font:18px/1.4 "Songti SC",serif;letter-spacing:.16em;pointer-events:none}
+#unfold b{font:28px serif;animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+ #unfold{padding:16px;z-index:2;pointer-events:none}
+ #unfold small{font:14px/1.75 "PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.04em;color:#d9e3dc}
+ #again{pointer-events:auto;border:1px solid #eec58199;background:#122f35;color:#f4d09a;padding:10px 15px;border-radius:20px;font:16px sans-serif}
+ #rotate{display:none}
+ @media(orientation:portrait) and (max-width:1024px){#rotate{display:block}}
+ @media(prefers-reduced-motion:reduce){#unfold b{animation:none}}
+</style></head><body>
+<div id="unfold"><b>✦</b><span>首尔圣诞考察手记</span><small id="rotate">请横过手机，轻点纸景开启声音</small><small id="progress">正在展开纸艺书…</small><button id="again" hidden>重新加载</button><noscript>请在支持 JavaScript 的浏览器中打开纸艺书</noscript></div>
+<iframe id="frame" title="首尔圣诞考察手记" allow="autoplay; fullscreen; web-share" allowfullscreen></iframe>
+<script>
+var portrait=matchMedia('(orientation:portrait) and (max-width:1024px)');
+const frame=document.getElementById('frame'),unfold=document.getElementById('unfold');
+const timer=setTimeout(()=>{document.getElementById('progress').textContent='网络较慢，仍在加载';document.getElementById('again').hidden=false},14500);
+document.getElementById('again').onclick=()=>location.reload();
+window.addEventListener('message',e=>{
+ if(e.origin!==location.origin||e.source!==frame.contentWindow||e.data!=='book-ready')return;
+ clearTimeout(timer);unfold.remove();frame.focus()
+});
+const scene=new URLSearchParams(location.search),args=new URLSearchParams();
+if(scene.has('place'))args.set('place',scene.get('place'));
+if(scene.get('film')==='1')args.set('film','1');
+args.set('v','1216b');frame.src='./book.html?'+args.toString()+location.hash;
+</script></body></html>

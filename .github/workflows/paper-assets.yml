@@ -1,0 +1,26 @@
+name: Import verified paper scenery and film
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/paper-assets.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy only the pinned public book artwork, audio and film
+        shell: bash
+        run: |
+          set -eu
+          rev=64d3928850a0555747708e8103a4d58f8546d68b
+          git fetch --depth=1 --no-tags https://github.com/NUKE001/seoul-noel-study.git "$rev"
+          git restore --source="$rev" --staged --worktree -- 'paper/*.webp' paper/melody.m4a cinema.m3u8 full.m3u8 mid.m3u8 lite.m3u8 '*-start.mp4' '*.m4s' 'still-*.jpg' jacket.jpg play.mp4 hls.light.min.js hls-license.txt
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Include the 28 paper scenes, soundtrack, video streams and compatibility movie'
+          git push origin HEAD:main

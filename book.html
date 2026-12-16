@@ -2610,7 +2610,12 @@ async function loadSheets(pl,low=false){
  if(!missing.length)return;
  if(wire){
   const jobs=wire.groups[pl.id].map(async key=>{
-   const parts=await wire.load(key,low);
+   let parts;
+   try{parts=await wire.load(key,low)}
+   catch(e){
+    if(low||pending!==pl.id||e.name==='AbortError')throw e;
+    parts=await wire.load(key)
+   }
    for(const part of parts){
     if(!pin.has(part.name)&&!nextPin.has(part.name))continue;
     if(!art.has(part.name))await decodePart(part)
@@ -2636,28 +2641,21 @@ function prepareNext(pl){
  const token=opening;
  if(dataSaver())return;
  const next=route[(pl.n+heading+route.length)%route.length];
- const other=route[(pl.n-heading+route.length)%route.length];
- const later=route[(pl.n+2*heading+route.length)%route.length];
  const valid=()=>token===opening&&visible()&&loaded&&active.id===pl.id;
  aheadTimer=setTimeout(async()=>{
   if(!valid())return;
   nextPin=keysFor(next);
   trim();
-  try{await loadSheets(next,true)}catch{} // normal navigation will retry
-  if(!valid())return;
-  trim();
+  const request=loadSheets(next,true).catch(()=>null);
+  if(wire)wire.pump();
   if(!hintPic){
    hintPic=new Image();hintPic.decoding='async';hintPic.fetchPriority='low';
    hintPic.src=wire?wire.map:raw('stops');
    if(wire)hintPic.onerror=()=>{hintPic.onerror=null;hintPic.src=raw('stops');thumbURL=hintPic.src}
   }
-  if(!wire)return;
-  // Only keep the next scene decoded. Two further neighbours are cheap compressed bytes.
-  for(const item of [later,other]){
-   if(!valid()||dialog())return;
-   await Promise.all(wire.groups[item.id].map(k=>wire.load(k,true).catch(()=>null)))
-  }
- },100);
+  await request;
+  if(valid())trim();
+ },70);
 }
 
 async function openScene(key,again=false){
@@ -2665,6 +2663,7 @@ async function openScene(key,again=false){
  if(active&&id===active.id&&!again&&loaded)return;
  clearTimeout(aheadTimer);nextPin.clear();
  if(active&&pl.n!==active.n)heading=(pl.n+route.length-active.n)%route.length===route.length-1?-1:1;
+ if(wire)wire.select(id,heading);
  const ticket=++opening;let future=keysFor(pl);
  if(heldNow())release(true);
  if(active&&loaded)remember();
@@ -3038,7 +3037,7 @@ for(let event of ['fullscreenchange','webkitfullscreenchange'])document.addEvent
 $('theFull').onclick=expandAlbum;
 let sceneJump=false;
 function filmLaunch(first=false,from=null){
- if(dialog())closePage();pauseView();hush();playing=false;leaveAlbum();
+ if(wire)wire.stop();if(dialog())closePage();pauseView();hush();playing=false;leaveAlbum();
  document.body.classList.remove('reading');window.scrollTo(0,0);
  $('film').muted=!enabled;
  if(!first){window.theatre.play(from===null&&sceneJump?0:from);sceneJump=from!==null}
@@ -3053,7 +3052,7 @@ function returnToBook(){
  if(!active&&!pending){
   let room=route.filter(a=>a.at<=second+1).at(-1);
   openScene(second>2?room?.id||HOME:HOME)
- }else wake();
+ }else{wake();if(wire&&active){wire.select(active.id,heading);wire.pump()}}
  soundOn();arrangeTips(.14);$('goMovie').focus({preventScroll:true})
 }
 $('goMovie').onclick=()=>filmLaunch(false);

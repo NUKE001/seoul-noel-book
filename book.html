@@ -428,7 +428,7 @@ body.expanded #returnBook,body.wide #returnBook,#cinema:fullscreen #returnBook{d
 
 </style>
 <script src="hls.light.min.js" defer></script>
-<link rel="preload" as="image" href="paper/cross.webp?v=3c78e2a885"><link rel="preload" as="image" href="paper/p-hello.webp?v=bf3cc3dbdb"><link rel="preload" as="image" href="paper/cross-cab.webp?v=e5da1deeaa">
+
 </head>
 <body class="reading"><noscript><p>请用支持 JavaScript 的浏览器打开互动纸艺书。</p></noscript>
 <svg xmlns="http://www.w3.org/2000/svg" height="0" width="0" aria-hidden="true" style="position:absolute">
@@ -660,7 +660,11 @@ function fail(string){
 function fallback(){
  if(!want||hasError)return;
  if(embedded){if(mode==='embedded'){switchSource('neighbour',startAt??selected,true)}else fail('请用电脑浏览器打开');return}
- if(attempt>0||mode==='mp4'){fail('暂时无法播放');return}
+ if(mode==='mp4'){
+  if(attempt>=2){fail('暂时无法播放');return}
+  attempt=2;switchSource('mp4',startAt??selected,true);return
+ }
+ if(attempt>0){fail('暂时无法播放');return}
  attempt++;let t=startAt??Math.max(selected,v.currentTime||0);switchSource('mp4',t,true)
 }
 function launch(){
@@ -670,7 +674,7 @@ function launch(){
  if(q)q.catch(e=>{
   if(ticket!==generation||!want||e.name==='AbortError')return;
   if(e.name==='NotAllowedError'){want=false;idle();overlay('轻触继续',true,false);return}
-  if(mode!=='mp4')fallback();else fail('浏览器无法播放')
+  fallback()
  });
 }
 function urlForQ(){return (curQuality==='auto'?'cinema':curQuality)+'.m3u8'}
@@ -712,7 +716,7 @@ function switchSource(type,t,play){
    a.attachMedia(v);a.loadSource('cinema.m3u8');
   }catch(e){fallback();return}
  }else{
-  v.src=type==='ios'?urlForQ():type==='neighbour'?'play.mp4':'play.mp4';v.load()
+  v.src=type==='ios'?urlForQ():attempt===2?'play.mp4?retry=1':'play.mp4';v.load()
  }
  if(play)launch();
 }
@@ -789,7 +793,7 @@ v.addEventListener('progress',()=>{
  $('loaded').style.width=Math.min(100,to/2.4)+'%'
 });
 v.addEventListener('volumechange',iconLabel);
-v.addEventListener('error',()=>{if(!mode||!want)return;if(mode!=='mp4')fallback();else fail('视频加载失败')});
+v.addEventListener('error',()=>{if(mode&&want&&v.error)fallback()});
 v.addEventListener('webkitendfullscreen',layout);
 $('action').onclick=toggle;
 $('touch').onclick=()=>{
@@ -1001,7 +1005,10 @@ function cached(name){
  if(art.has(name)){let a=art.get(name);a.at=performance.now();return Promise.resolve(a.img)}
  if(wip.has(name))return wip.get(name);
  const p=new Promise((resolve,reject)=>{
-   let a=new Image();a.decoding='async';a.draggable=false;
+   const src=raw(name);
+   const early=window.parent!==window&&window.parent.bookOpening;
+   let a=(early&&early.get(src))||new Image();if(early)early.delete(src);
+   a.decoding='async';a.draggable=false;
    let finished=false,attempt=0;
    const run=()=>{
      let token=++attempt;
@@ -1020,7 +1027,9 @@ function cached(name){
        finished=true;reject(Error('未能打开 '+name))
      };
      let timer=setTimeout(()=>{if(!finished&&token===attempt)a.onerror()},inline?45000:16500);
-     a.src=raw(name)+(attempt>1&&!inline?'&r='+attempt:'');
+     if(attempt===1&&a.getAttribute('src')===src){
+       if(a.complete)queueMicrotask(()=>a.naturalWidth?a.onload():a.onerror());
+     }else a.src=src+(attempt>1&&!inline?'&r='+attempt:'');
    };
    run()
  });
@@ -2518,7 +2527,22 @@ function setFolio(){
 function keysFor(pl){
  return new Set([pl.id,...Object.keys(pages[pl.id].over).map(s=>pl.id+'-'+s),...['hello','lens','bows',...pl.sets].flatMap(k=>sheets[k])])
 }
+let aheadTimer=0;
+function prepareNext(pl){
+ const net=navigator.connection;
+ if(net?.saveData||/2g|3g/.test(net?.effectiveType||'')||pl.n+1>=route.length)return;
+ aheadTimer=setTimeout(()=>{
+  if(!visible()||!loaded||dialog()||active.id!==pl.id)return;
+  let key=route[pl.n+1].id;
+  if(art.has(key)||wip.has(key))return;
+  const link=document.createElement('link');
+  link.rel='prefetch';link.as='image';link.href=raw(key);link.fetchPriority='low';
+  link.onload=link.onerror=()=>link.remove();
+  document.head.appendChild(link)
+ },1100)
+}
 async function openScene(key,again=false){
+ clearTimeout(aheadTimer);
  const id=BY[key]?key:HOME,pl=BY[id];
  if(active&&id===active.id&&!again&&loaded)return;
  const ticket=++opening;let future=keysFor(pl);
@@ -2536,7 +2560,7 @@ async function openScene(key,again=false){
    currentPin=future;clock=0;poseCache={};active=init(pl,!again);active.energy=-55;
    loaded=true;pending='';box.hidden=true;$('cast').inert=false;$('poi').inert=false;
    $('picture').disabled=false;$('resetAll').disabled=false;stage.setAttribute('aria-busy','false');
-   setFolio();wake();trim();requestAnimationFrame(()=>{if(parent!==window)parent.postMessage('book-ready',location.origin)});
+   setFolio();wake();trim();prepareNext(pl);requestAnimationFrame(()=>{if(parent!==window)parent.postMessage('book-ready',location.origin)});
    if(!again&&canvas.animate&&typeMotion())canvas.animate([{opacity:.65},{opacity:1}],{duration:290,easing:'ease-out'});
  }catch(e){
    if(ticket!==opening)return;

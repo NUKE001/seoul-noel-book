@@ -58,5 +58,11 @@ window.addEventListener('message',e=>{
 const scene=new URLSearchParams(location.search),args=new URLSearchParams();
 if(scene.has('place'))args.set('place',scene.get('place'));
 if(scene.get('film')==='1')args.set('film','1');
-args.set('v','1216b');frame.src='./book.html?'+args.toString()+location.hash;
+var bookOpening=new Map();
+if(!scene.has('place')&&!location.hash&&!scene.has('film')){
+ for(const src of ["paper/cross.webp?v=3c78e2a885", "paper/cross-cab.webp?v=e5da1deeaa", "paper/p-hello.webp?v=bf3cc3dbdb", "paper/p-lens.webp?v=ebbf2722e2", "paper/p-bows.webp?v=dea8cad637"]){
+  const picture=new Image();picture.decoding='async';picture.src=src;bookOpening.set(src,picture)
+ }
+}
+args.set('v','1216c');frame.src='./book.html?'+args.toString()+location.hash;
 </script></body></html>

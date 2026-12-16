@@ -344,6 +344,35 @@ button,a{touch-action:manipulation}
  .field .material,.fieldphoto{height:30vh}
  .field .choices span{font-size:1.8vw}
 }
+#gallery{font:inherit;color:#ffdfa7}
+#boards{width:min(1180px,97vw);height:95dvh;max-width:97vw;max-height:95dvh;background:#17212b;overscroll-behavior:contain;border:0}
+#boards::backdrop{background:#020709d9}
+#boards .tabsTop{position:sticky;top:0;z-index:3;background:#101a23f8;display:flex;align-items:center;padding:0 2.5%;gap:1.7em;border-bottom:1px solid #ffffff26}
+#boards .tabsTop button{line-height:1;min-height:48px;font-weight:500;font-size:15px;color:#c4cbd0}
+#boards .tabsTop [aria-pressed=true]{color:#ffda9e;box-shadow:inset 0 -2px #ffda9e}
+#boards .tabsTop #boardClose{margin-left:auto;font-size:26px;width:42px;color:#fff}
+#boardContent{padding:0 1.5% max(3vh,env(safe-area-inset-bottom))}
+#boardContent h3{font-size:clamp(14px,1.21vw,18px);margin:1.2em 0 .85em;color:var(--gold);letter-spacing:.04em}
+.materialGrid,.cutGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.materialGrid{gap:14px 2%}
+.materialGrid button,.cutGrid button{position:relative;display:block;text-align:center;font:bold 14px/1.5 Arial,var(--font);color:#fff}
+.materialGrid img,.cutGrid img{width:100%;aspect-ratio:16/9;object-fit:contain}
+.materialGrid img{margin-bottom:5px}
+.cutGrid span{display:none}
+.cutGrid button:hover,.materialGrid button:hover{outline:1px solid #ffda9e;outline-offset:1px}
+#zoomBox #fromFrame{position:static;display:flex;width:max-content;height:auto;margin:0 auto 13px;padding:8px 22px;border-radius:18px;background:var(--gold);color:#111c28;font-size:14px;line-height:1.3}
+#zoomBox:has(#fromFrame:not([hidden])) img{max-height:calc(95dvh - 110px)}
+@media(max-aspect-ratio:1/1){
+ .materialGrid,.cutGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .materialGrid img{aspect-ratio:4/3}
+ .materialGrid button{font-size:13px}
+ #boardContent{padding-inline:3%}
+ #boards .tabsTop{padding-left:4%}
+ #gallery{font-size:12px}
+ #boards{height:90dvh;top:env(safe-area-inset-top)}
+}
+@media(max-width:355px){.navtools{gap:3.3vw}.mast{display:none}}
+@media(max-height:520px) and (orientation:landscape){#boards{width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 12px)}#boards .tabsTop button{min-height:39px;font-size:13px}#boardContent h3{margin:.7em 0}}
 </style>
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="眼见为实"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest"><link rel="preload" as="image" href="pics/walk.webp" fetchpriority="high"></head>
 <body>
@@ -355,7 +384,7 @@ button,a{touch-action:manipulation}
 <symbol id="menuIcon" viewBox="0 0 24 24"><path d="M2 5h19M2 12h19M2 19h13" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
 </defs></svg>
 <header><button id="chapters" title="打开目录（O）" aria-label="目录"><svg><use href="#menuIcon"/></svg><span class="mast">SEOUL <b>FIELD NOTES</b></span></button>
-<div class="running" id="rubric">韩国学习汇报</div><div class="navtools"><button id="notes" aria-label="切换讲稿" title="讲稿（N）">讲稿 <span>N</span></button><button id="soundtrack" title="声音（M）" aria-label="开启或关闭配乐" aria-pressed="false"><span class="levels"><i></i><i></i><i></i><i></i><i></i></span><b>声音</b></button><button id="fs" title="全屏（F）" aria-label="切换全屏"><svg><use href="#full"/></svg></button></div></header>
+<div class="running" id="rubric">韩国学习汇报</div><div class="navtools"><button id="gallery" title="查看素材对照与分镜">素材与分镜</button><button id="notes" aria-label="切换讲稿" title="讲稿（N）">讲稿 <span>N</span></button><button id="soundtrack" title="声音（M）" aria-label="开启或关闭配乐" aria-pressed="false"><span class="levels"><i></i><i></i><i></i><i></i><i></i></span><b>声音</b></button><button id="fs" title="全屏（F）" aria-label="切换全屏"><svg><use href="#full"/></svg></button></div></header>
 <main id="story">
 <section class="spread intro active" data-title="眼见为实" data-head="韩国学习汇报" data-cover="walk">
 <div class="art edge"><img data-img="walk" class="ken" alt="在亮着蓝灯的圣诞街区，三花猫向镜头走来"></div>
@@ -453,7 +482,7 @@ button,a{touch-action:manipulation}
 </footer>
 <div id="notePanel" role="region" aria-label="讲稿" hidden><div>讲稿 <i></i><button id="moreNotes">本页全文</button><button data-dismiss aria-label="收起讲稿">×</button></div><p></p></div>
 <dialog id="indexPanel"><div class="panelhead"><span>内容索引</span><button data-dismiss aria-label="关闭目录">×</button></div><div id="thumbs"></div></dialog>
-<dialog id="zoomBox"><img id="large" alt=""><div id="caption"></div><button aria-label="关闭" data-dismiss>×</button></dialog>
+<dialog id="boards" aria-label="素材与分镜"><div class="tabsTop"><button id="tabArt">素材对照</button><button id="tabCuts">影片分镜</button><button id="boardClose" aria-label="返回汇报">×</button></div><div id="boardContent"></div></dialog><dialog id="zoomBox"><img id="large" alt=""><div id="caption"></div><button id="fromFrame" hidden>从这里播放　▶</button><button aria-label="关闭" data-dismiss>×</button></dialog>
 <dialog id="screen"><div id="innerPlayer" hidden></div><video id="diary" playsinline webkit-playsinline x5-playsinline="true" x5-video-player-type="h5-page" preload="none" controls hidden></video>
 <div id="screenStatus" role="status" hidden></div>
  <div id="movieFail" hidden>
@@ -672,6 +701,7 @@ function readParts(id,mime){
  }
  return new Blob(parts,{type:mime})
 }
+let startAt=0;
 let sourceURL='',player=null,busyTimer,runID=0,pending=null;
 const failure=$('#movieFail');
 function note(s){$('#screenStatus').hidden=!s;$('#screenStatus').textContent=s}
@@ -688,7 +718,7 @@ function releaseMovie(){
  ++runID;
  clearTimeout(busyTimer);clearTimeout(fadeTimer);
  if(pending)pending.abort();pending=null;
- paper.onplaying=paper.onended=paper.onerror=paper.onwaiting=paper.oncanplay=null;
+ paper.onloadedmetadata=paper.onplaying=paper.onended=paper.onerror=paper.onwaiting=paper.oncanplay=null;
  if(player){player.destroy();player=null}
  const child=$('#innerPlayer iframe');
  if(child&&!live)child.contentWindow?.releaseJournal?.();
@@ -787,6 +817,7 @@ async function showVideo(){
    paper.src=src;paper.load();play();
   }catch(e){if(e.name!=='AbortError')stop()}
  };
+ paper.onloadedmetadata=()=>{if(id===runID&&startAt>0&&!player)paper.currentTime=startAt};
  paper.onended=()=>{if(id===runID)closeMovie()};
  paper.onplaying=()=>{if(id===runID){failure.hidden=true;note('');movieControls()}};
  paper.oncanplay=()=>{if(id===runID&&paper.paused)note('轻触播放键，开始放映')};
@@ -803,13 +834,14 @@ async function showVideo(){
   try{await hlsLib()}catch(e){return fallback()}
   if(id!==runID)return;
   if(!Hls.isSupported())return fallback();
-  const h=player=new Hls({enableWorker:true,maxBufferLength:16,maxMaxBufferLength:28,backBufferLength:8,capLevelToPlayerSize:true});
+  const h=player=new Hls({startPosition:startAt,enableWorker:true,maxBufferLength:16,maxMaxBufferLength:28,backBufferLength:8,capLevelToPlayerSize:true});
   h.on(Hls.Events.ERROR,(_,x)=>{if(x.fatal&&player===h)fallback()});
   h.on(Hls.Events.MANIFEST_PARSED,()=>{if(player===h)play()});
   h.attachMedia(paper);h.loadSource(url);
  }
 }
-function showMovie(which){
+function showMovie(which,at=0){
+ startAt=at;
  if(screenBox.open)return;
  lastFocus=document.activeElement;mode=which;
  failure.hidden=true;layerFront(screenBox);movieControls();bgMix();
@@ -817,6 +849,61 @@ function showMovie(which){
  if(which==='book')playBook();else showVideo();
 }
 $('#tryOriginal').onclick=()=>{releaseMovie();if(mode==='book')playBook();else showVideo()};
+
+const shotTimes=[0.0, 3.8333333333333335, 14.583333333333334, 25.708333333333332, 39.583333333333336, 54.583333333333336, 69.5, 79.58333333333333, 87.54166666666667, 96.29166666666667, 112.20833333333333, 128.04166666666666, 133.875, 137.41666666666666, 141.16666666666666, 143.95833333333334];const shotImages=["boards/01.webp", "boards/02.webp", "boards/03.webp", "boards/04.webp", "boards/05.webp", "boards/06.webp", "boards/07.webp", "boards/08.webp", "boards/09.webp", "boards/10.webp", "boards/11.webp", "boards/12.webp", "boards/13.webp", "boards/14.webp", "boards/15.webp", "boards/16.webp"];
+const wall=$('#boards'),wallBody=$('#boardContent'),seekClip=$('#fromFrame');
+let tab=0,wallStarted=false;
+const frames=['序幕','圣水洞 · 楼体','入口装置','屏幕与展厅','机械装置','汝矣岛 · 圣诞街区','三花猫','红砖转角','黄车上的猫','黄车侧影','地铁入口','礼物车','星光散开','眼见为实','光束','片尾标志'];
+const timeCode=t=>idxDigits(Math.floor(t/60))+':'+idxDigits(Math.floor(t%60));
+function entryGrid(label,cls){
+ let g=document.createElement('div');g.className=cls;
+ if(label){let h=document.createElement('h3');h.textContent=label;wallBody.append(h)}
+ wallBody.append(g);return g;
+}
+function wallCell(grid,src,cap,caption,startAt=null){
+ const node=document.createElement('button'),img=document.createElement('img'),txt=document.createElement('span');
+ img.alt=caption;img.loading='lazy';img.decoding='async';img.src=src;
+ node.title=caption;node.setAttribute('aria-label',caption);
+ txt.textContent=cap;
+ node.append(img,txt);
+ node.onclick=()=>{
+  seekClip.hidden=startAt===null;
+  seekClip.onclick=()=>{
+   const target=Math.max(0,Math.min(142.6,startAt));
+   hideLayer(zoom);unlock();showMovie('film',target);
+  };
+  $('#large').src=src;$('#large').alt=$('#caption').textContent=caption;layerFront(zoom);
+ };
+ grid.append(node);
+}
+function setGallery(n){
+ if(wallStarted&&n===tab)return;
+ wallStarted=true;tab=n;
+ wallBody.replaceChildren();wall.scrollTop=0;
+ $('#tabArt').setAttribute('aria-pressed',String(n===0));
+ $('#tabCuts').setAttribute('aria-pressed',String(n===1));
+ if(n===0){
+  for(let j=6;j<8;j++){
+   const g=entryGrid(j===6?'01　GM 总部　·　圣水洞':'02　现代百货　·　汝矣岛','materialGrid');
+   for(const el of spreads[j].querySelectorAll('[data-pair]')){
+    let d=el.dataset;
+    wallCell(g,images[d.pair],d.pair,d.label+'　·　现场实拍');
+    wallCell(g,images[d.ref],d.ref,d.label+'　·　造型素材');
+   }
+  }
+  const stills=entryGrid('03　场景与关键帧','materialGrid');
+  for(const k of ['city','walk','cloud','g08','glassin','irisout','taxi','star'])wallCell(stills,images[k],k,k+'　·　光的接力');
+ }else{
+  const shots=entryGrid('《光的接力》　·　02:24','cutGrid');
+  shotTimes.forEach((t,i)=>{wallCell(shots,shotImages[i],'',timeCode(t)+'　'+frames[i],t)});
+ }
+}
+$('#gallery').onclick=()=>{setGallery(tab);layerFront(wall)};
+$('#tabArt').onclick=()=>setGallery(0);
+$('#tabCuts').onclick=()=>setGallery(1);
+$('#boardClose').onclick=()=>hideLayer(wall);
+zoom.addEventListener('close',()=>{seekClip.hidden=true});
+wall.addEventListener('click',e=>{if(e.target===wall)hideLayer(wall)});
 
 bind('playShort',()=>showMovie('mini'))
 bind('playFilm',()=>showMovie('film'));bind('playPaper',()=>showMovie('paper'))
@@ -834,6 +921,7 @@ screenBox.onpointermove=movieControls;screenBox.onpointerdown=movieControls
   else if(k==='f'){e.preventDefault();fullscreen()}
   return
  }
+ if(wall.open&&!zoom.open){if(k==='escape'){e.preventDefault();hideLayer(wall)}return}
  if(indexDialog.open||zoom.open){if(k==='escape'){e.preventDefault();dismiss()}return}
  if(k==='escape'){dismiss();return}
  if(e.target instanceof HTMLInputElement&&['arrowleft','arrowright','home','end','arrowdown','arrowup'].includes(k))return
@@ -862,7 +950,7 @@ window.addEventListener('pointermove',ev=>{ptr.tx=(ev.clientX/W-.5)*2;ptr.ty=(ev
 let last=-200
 function frame(time){
  requestAnimationFrame(frame)
- if(document.hidden||time-last<(slim?39:32)||screenBox.open||indexDialog.open||zoom.open)return
+ if(document.hidden||time-last<(slim?39:32)||screenBox.open||indexDialog.open||zoom.open||wall.open)return
  last=time
  ptr.x+=(ptr.tx-ptr.x)*.108;ptr.y+=(ptr.ty-ptr.y)*.108
  if(now===2){$('#cardArt').style.setProperty('--mx',ptr.x);$('#cardArt').style.setProperty('--my',ptr.y)}

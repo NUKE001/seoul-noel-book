@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><base href="https://nuke001.github.io/seoul-noel-book/">
+<meta name="screen-orientation" content="landscape">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#051c25">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>首尔圣诞考察手记 · 互动纸艺书</title>
+<meta name="description" content="拖动四位旅伴，点亮 28 处纸景。两天的首尔商业设计之旅，附四分钟有声动画。">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="首尔圣诞考察手记 · Seoul Noel Study">
+<meta property="og:description" content="摆好四个木纹纸偶，点亮首尔的橱窗，拍一张属于自己的圣诞合影。">
+<meta property="og:image" content="https://nuke001.github.io/seoul-noel-book/jacket.jpg">
+<meta property="og:image:width" content="1920"><meta property="og:image:height" content="1080">
+<meta property="og:url" content="https://nuke001.github.io/seoul-noel-book/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23092732'/%3E%3Cpath fill='%23fbdc99' d='M24 2 Q26 22 46 24 Q26 26 24 46 Q22 26 2 24 Q22 22 24 2'/%3E%3C/svg%3E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="首尔纸艺书">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="x5-orientation" content="landscape">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon.png">
+<style>
+:root{--h:100vh;--w:100vw;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+@supports(height:100dvh){:root{--h:100dvh;--w:100dvw}}
+html,body{margin:0;padding:0;overflow:hidden;width:100%;height:100%;background:#031b25;color:#f9d99c;overscroll-behavior:none}
+#frame{display:block;background:#031b25;border:0;position:fixed;left:var(--l);top:var(--t);width:calc(var(--w) - var(--l) - var(--r));height:calc(var(--h) - var(--t) - var(--b));transform-origin:0 0}
+@media (orientation:portrait) and (max-width:1024px){
+ #frame{left:calc(var(--w) - var(--r));width:calc(var(--h) - var(--t) - var(--b));height:calc(var(--w) - var(--l) - var(--r));transform:rotate(90deg)}
+}
+#unfold{position:fixed;inset:0;margin:0;display:grid;place-content:center;gap:1em;background:radial-gradient(ellipse,#11454d,#031821);text-align:center;font:18px/1.4 "Songti SC",serif;letter-spacing:.16em;pointer-events:none}
+#unfold b{font:28px serif;animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+ #unfold{padding:16px;z-index:2;pointer-events:none}
+ #unfold small{font:14px/1.75 "PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.04em;color:#d9e3dc}
+ #again{pointer-events:auto;border:1px solid #eec58199;background:#122f35;color:#f4d09a;padding:10px 15px;border-radius:20px;font:16px sans-serif}
+ #rotate{display:none}
+ @media(orientation:portrait) and (max-width:1024px){#rotate{display:block}}
+ @media(prefers-reduced-motion:reduce){#unfold b{animation:none}}
+#unfold.loadingAll{pointer-events:auto;justify-items:center}
+#paperMeter{width:min(70vw,320px);height:5px;accent-color:#f5d397}
+#enterNow{background:transparent;border:0;border-bottom:1px solid #b3a16e;color:#ffe2a6;padding:10px 6px;font:15px sans-serif;cursor:pointer}
+</style></head><body>
+<div id="unfold"><b>✦</b><span>首尔圣诞考察手记</span><small id="rotate">请横过手机，轻点纸景开启声音</small><small id="progress">正在展开纸艺书…</small><progress hidden id="paperMeter"></progress><button id="enterNow" hidden>先进入，边玩边载入</button><button id="again" hidden>重新加载</button><noscript>请在支持 JavaScript 的浏览器中打开纸艺书</noscript></div>
+<iframe id="frame" title="首尔圣诞考察手记" allow="autoplay; fullscreen; web-share" allowfullscreen></iframe>
+<script>
+var portrait=matchMedia('(orientation:portrait) and (max-width:1024px)');
+const frame=document.getElementById('frame'),unfold=document.getElementById('unfold');
+const timer=setTimeout(()=>{document.getElementById('progress').textContent='网络较慢，仍在加载';document.getElementById('again').hidden=false},14500);
+document.getElementById('again').onclick=()=>location.reload();
+
+const scene=new URLSearchParams(location.search),args=new URLSearchParams();
+if(scene.has('place'))args.set('place',scene.get('place'));
+if(scene.get('film')==='1')args.set('film','1');
+// The first scene starts loading at the same time as the reader, independently of its JS.
+var bookOpening=new Map(),bookWire=null;
+const quickIndex={"bundles":{"cross":["cross-182dde0cb.bin",172721],"cast":["cast-bc8d8bfc3.bin",902963],"airport":["airport-3341b45ba.bin",222580],"cast-travel":["cast-travel-df33d0ca8.bin",510353],"han":["han-67a0f02e4.bin",214103],"cat":["cat-36d6a58d0.bin",350268],"books":["books-7557b5729.bin",359259],"cast-tripod":["cast-tripod-5dfae2e20.bin",243423],"crab":["crab-d7266960d.bin",1416758],"cast-supper":["cast-supper-6eeccfd00.bin",471850],"snow":["snow-f4916d69f.bin",196960],"hotel":["hotel-ccfe7941e.bin",266927],"cast-rain":["cast-rain-120cb3d49.bin",673125],"mart":["mart-21b32fa3c.bin",226872],"cast-mart":["cast-mart-93a0b2280.bin",260141],"cast-goods":["cast-goods-4f0fceb6a.bin",482741],"room":["room-63ac0f2d3.bin",199424],"cast-chairs":["cast-chairs-8dff1e196.bin",174708],"store":["store-2c104059c.bin",248144],"cast-chef":["cast-chef-93c7a34fc.bin",85284],"soup":["soup-a66501390.bin",1271568],"street":["street-49e9bf631.bin",173102],"cafe":["cafe-3ffad6dd6.bin",529885],"face":["face-ff1938923.bin",236878],"hands":["hands-e9e28fd34.bin",405740],"mirrors":["mirrors-c86d92ba3.bin",133683],"giant":["giant-46db062ce.bin",235422],"glasses":["glasses-598f7c155.bin",128583],"robot":["robot-9d8e8a0e4.bin",230313],"burger":["burger-d76f930b3.bin",1285439],"kinetic":["kinetic-cf60fd826.bin",410467],"olive":["olive-8ae3e02dd.bin",282196],"greens":["greens-5bae91f4d.bin",1126585],"dior":["dior-fafa776a2.bin",329560],"garden":["garden-01798d297.bin",632639],"lights":["lights-8e71a7235.bin",326347],"screen":["screen-df13997ea.bin",648086]},"groups":{"cross":["cross","cast"],"airport":["airport","cast","cast-travel"],"han":["han","cast","cast-travel"],"cat":["cat","cast"],"books":["books","cast","cast-tripod"],"crab":["crab","cast","cast-supper"],"snow":["snow","cast","cast-tripod"],"hotel":["hotel","cast","cast-rain","cast-travel","cast-tripod"],"mart":["mart","cast","cast-mart","cast-goods"],"room":["room","cast","cast-chairs","cast-supper","cast-mart"],"store":["store","cast","cast-travel","cast-chef"],"soup":["soup","cast","cast-chairs","cast-chef"],"street":["street","cast"],"cafe":["cafe","cast","cast-chairs"],"face":["face","cast","cast-travel"],"hands":["hands","cast","cast-tripod"],"mirrors":["mirrors","cast"],"giant":["giant","cast","cast-tripod"],"glasses":["glasses","cast","cast-goods"],"robot":["robot","cast","cast-tripod"],"burger":["burger","cast","cast-chairs","cast-supper"],"kinetic":["kinetic","cast","cast-tripod"],"olive":["olive","cast","cast-goods"],"greens":["greens","cast","cast-supper"],"dior":["dior","cast","cast-tripod","cast-rain"],"garden":["garden","cast","cast-tripod"],"lights":["lights","cast","cast-goods","cast-tripod"],"screen":["screen","cast","cast-tripod","cast-goods"]},"map":"map-610f38d8f.webp"};
+const allAtOnce=scene.get('preload')==='all'&&!scene.has('film');
+const mobilePaper=true;
+let waitAll=allAtOnce&&!!(window.fetch&&window.AbortController);
+if(mobilePaper&&window.fetch&&window.AbortController){
+ const bytes=new Map(),pending=new Map();
+ // A fingerprint is part of each filename. Re-open only the assets this device actually visited.
+ async function localStore(){
+   try{return window.caches?await caches.open('seoul-noel-book-quick-v1'):null}
+   catch{return null}
+ }
+ const shelf=localStore();
+ const net=navigator.connection;
+ const lite=net?.saveData||/2g/.test(net?.effectiveType||'');
+ const limit=net?.effectiveType==='3g'?2:4;
+ const queued=new Set(),running=new Map();
+ const withDeadline=(p,ms)=>Promise.race([p,new Promise(ok=>setTimeout(()=>ok(null),ms))]);
+ function select(place,d=1){
+  const seq=Object.keys(quickIndex.groups),n=seq.indexOf(place);
+  if(n<0)return;
+  queued.clear();
+  const critical=quickIndex.groups[place];
+  // Preserve in-flight work on an ordinary page turn. A long jump gets the connection first.
+  const usable=new Set(critical);
+  for(let off=1;off<=Math.min(seq.length-1,limit+2);off++){
+   const key=seq[n+off*d];
+   if(!key)break;
+   for(const k of quickIndex.groups[key]){
+    usable.add(k);
+    if(!bytes.has(k)&&!critical.includes(k))queued.add(k)
+   }
+  }
+  for(const [k,c] of running)if(!usable.has(k))c.abort()
+ }
+ function pump(){
+  if(waitAll||lite||document.hidden)return;
+  for(const key of queued){
+   if(pending.size>=limit)break;
+   queued.delete(key);
+   if(!bytes.has(key)&&!pending.has(key))load(key,true).catch(()=>null)
+  }
+ }
+ async function fetchGroup(key,low){
+   const [file,size]=quickIndex.bundles[key],controller=new AbortController();
+   running.set(key,controller);
+   let timer;
+   function guard(){clearTimeout(timer);timer=setTimeout(()=>controller.abort(),waitAll?26000:14000)}
+   guard();
+   try{
+    const url='./quick/'+file,cache=await withDeadline(shelf,130);
+    const cached=cache?await withDeadline(cache.match(url).catch(()=>null),175):null;
+    const res=cached||await fetch(url,{signal:controller.signal,priority:low?'low':'high'});
+    if(!res.ok)throw Error('HTTP '+res.status);
+    let buf;
+    if(!cached&&res.body?.getReader){
+     const reader=res.body.getReader(),all=new Uint8Array(size);
+     let at=0;
+     while(true){
+      const {done,value}=await reader.read();if(done)break;
+      if(at+value.length>size)throw Error('unexpected size');
+      all.set(value,at);at+=value.length;guard()
+     }
+     if(at!==size)throw Error('truncated download');
+     buf=all.buffer;
+    }else buf=await res.arrayBuffer();
+    if(buf.byteLength!==size)throw Error('incomplete group');
+    const data=new Uint8Array(buf),line=data.indexOf(10);
+    if(line<0||line>2048)throw Error('invalid header');
+    const records=JSON.parse(new TextDecoder().decode(data.subarray(0,line)));
+    let start=line+1,parts=[];
+    for(const [name,n,w,h] of records){
+     const blob=new Blob([data.subarray(start,start+n)],{type:'image/webp'});
+     parts.push({name,blob,w,h});start+=n;
+    }
+    if(start!==size)throw Error('invalid length');
+    if(!cached&&cache)cache.put(url,new Response(buf,{headers:{'Content-Type':'application/octet-stream'}})).catch(()=>{});
+    bytes.set(key,parts);
+    return parts;
+   }finally{clearTimeout(timer);running.delete(key)}
+ }
+ function load(key,low=false){
+   if(bytes.has(key))return Promise.resolve(bytes.get(key));
+   if(pending.has(key)){
+    const old=pending.get(key);
+    if(running.get(key)?.signal.aborted)return old.catch(()=>load(key,low));
+    return old
+   }
+   const work=fetchGroup(key,low).finally(()=>{pending.delete(key);setTimeout(pump,0)});
+   pending.set(key,work);return work
+ }
+ bookWire={load,groups:quickIndex.groups,map:'quick/'+quickIndex.map,select,pump,stop:()=>queued.clear(),bytes};
+ document.addEventListener('visibilitychange',pump);
+ const id=scene.get('place')||location.hash.slice(1)||'cross';
+ if(!scene.has('film'))for(const k of quickIndex.groups[id]||quickIndex.groups.cross){
+   load(k).catch(()=>{}); // reader retries, then uses the individual originals
+ }
+ if(!scene.has('film')&&!lite){
+  select(id);setTimeout(pump,320)
+ }
+}else if(!scene.has('place')&&!location.hash&&!scene.has('film')){
+ for(const src of ["paper/cross.webp?v=3c78e2a885", "paper/cross-cab.webp?v=e5da1deeaa", "paper/p-hello.webp?v=bf3cc3dbdb", "paper/p-lens.webp?v=ebbf2722e2", "paper/p-bows.webp?v=dea8cad637"]){
+  const picture=new Image();picture.decoding='async';picture.src=src;bookOpening.set(src,picture)
+ }
+}
+
+if(waitAll){
+ unfold.classList.add('loadingAll');
+ document.getElementById('progress').textContent='正在准备 28 站纸景 · 约 16 MB';
+}
+let introStarted=false;
+function enterBook(){
+ waitAll=false;
+ clearTimeout(timer);unfold.remove();frame.focus();
+ if(bookWire)bookWire.pump()
+}
+async function prepareAlbum(){
+ const note=document.getElementById('progress'),again=document.getElementById('again'),skip=document.getElementById('enterNow');
+ const meter=document.getElementById('paperMeter');
+ const keys=Object.keys(quickIndex.bundles);
+ const paint=()=>{
+  const count=Object.values(bookWire.groups).filter(list=>list.every(k=>bookWire.bytes.has(k))).length;
+  const done=keys.reduce((sum,k)=>sum+(bookWire.bytes.has(k)?quickIndex.bundles[k][1]:0),0);
+  meter.value=done;note.textContent='纸景已备好 '+count+' / 28 站　·　'+(done/1e6).toFixed(1)+' MB';
+ };
+ clearTimeout(timer);again.hidden=true;
+ meter.max=Object.values(quickIndex.bundles).reduce((s,item)=>s+item[1],0);meter.hidden=false;
+ skip.hidden=false;skip.onclick=enterBook;paint();
+ async function attempt(tasks){
+  async function worker(){
+   while(waitAll&&tasks.length){
+    const key=tasks.shift();
+    try{await bookWire.load(key,true);paint()}catch{} // only incomplete groups will be retried
+   }
+  }
+  await Promise.all([worker(),worker(),worker()]);
+ }
+ const missing=()=>keys.filter(k=>!bookWire.bytes.has(k));
+ await attempt(missing());
+ if(!waitAll)return;
+ if(missing().length)await attempt(missing());
+ if(!waitAll)return;
+ if(missing().length){
+  note.textContent='部分纸景尚未载入，可以重试或先开始';
+  again.hidden=false;again.textContent='重试未载入的纸景';again.onclick=prepareAlbum;
+  return
+ }
+ enterBook()
+}
+window.addEventListener('message',e=>{
+ if(e.origin!==location.origin||e.source!==frame.contentWindow||e.data!=='book-ready'||introStarted)return;
+ introStarted=true;
+ if(waitAll&&frame.contentDocument.querySelector('#stage[aria-busy=false]'))prepareAlbum();
+ else enterBook()
+});
+
+args.set('v','1216g');frame.src='./book.html?'+args.toString()+location.hash;
+</script></body></html>

@@ -183,7 +183,7 @@ body.reading:has(dialog[open]){overflow:hidden}
 #book #turnAgain{pointer-events:auto;border:1px solid var(--g);padding:0 16px;min-height:42px}
 @keyframes waitpaper{to{transform:rotate(120deg)}}
 #book #people button,#book #traces button{position:absolute;display:grid;place-items:center;pointer-events:auto;touch-action:none;min-width:44px;min-height:44px;border:0;transition:none;background:none;box-shadow:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#book #people button{border-radius:42%;cursor:grab}
+#book #people button{left:0;top:0;border-radius:42%;cursor:grab}
 #book #people button:focus-visible{outline:3px solid #fff0b8;box-shadow:0 0 10px 1px #56400caa}
 #stage.held,#book #stage.held *{cursor:grabbing}
 #book #traces button{width:5.7%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);cursor:pointer}
@@ -426,6 +426,9 @@ body.expanded #returnBook,body.wide #returnBook,#cinema:fullscreen #returnBook{d
 @media(orientation:portrait) and (max-height:730px){.ribbon-link{margin-top:3px}}
 @media(max-width:600px) and (min-height:511px) and (orientation:landscape){#book .sheet{max-width:640px}}
 
+#book #busy{background:radial-gradient(ellipse at center,#041b22eb,#041b2290 50%,#041b2221);font-size:clamp(14px,2vw,20px);text-shadow:0 1px 6px #051a23}
+#book #busy #turnAgain{pointer-events:auto}
+#book #busy span{letter-spacing:.09em}
 </style>
 <script src="hls.light.min.js" defer></script>
 
@@ -1036,13 +1039,13 @@ function cached(name){
  wip.set(name,p);p.then(()=>wip.delete(name),()=>wip.delete(name));return p
 }
 function trim(){
- let list=[...art].sort((a,b)=>a[1].at-b[1].at),px=list.reduce((n,[k,x])=>n+x.px,0),cap=matchMedia("(pointer:coarse)").matches?18e6:((navigator.deviceMemory||4)<5?27e6:44e6);
- for(let [key,row] of list){if(px<cap)break;if(pin.has(key)||currentPin.has(key))continue;px-=row.px;art.delete(key)}
+ let list=[...art].sort((a,b)=>a[1].at-b[1].at),px=list.reduce((n,[k,x])=>n+x.px,0),cap=wire?16e6:matchMedia("(pointer:coarse)").matches?18e6:((navigator.deviceMemory||4)<5?27e6:44e6);
+ for(let [key,row] of list){if(px<cap)break;if(pin.has(key)||currentPin.has(key)||nextPin.has(key))continue;px-=row.px;art.delete(key);row.img.close?.()}
 }
 function cel(key){let d=sprites[key];if(!d)throw Error('Missing paper '+key);return d}
 function tile(c,key,x,y,w,h){
  let [name,s,t,sw,sh]=cel(key),img=image(name);
- if(img)c.drawImage(img,s,t,sw,sh,x,y,w,h)
+ if(img)crop(c,img,s,t,sw,sh,x,y,w,h)
 }
 function whole(k){
  let [key,x,y,w,h]=cel(k);if(!image(key))return null;
@@ -1565,7 +1568,43 @@ function rings(c,x,y,t,color='#fff2c8',size=265){
   c.save();c.translate(x,y);c.scale(1,.196);c.globalAlpha*=arc(f)*.72;c.lineWidth=5;c.strokeStyle=color;c.beginPath();c.arc(0,0,max(3,size*f),0,TAU);c.stroke();c.restore()
  }
 }
+// The bulbs are static. Cache their base and six separately pulsing groups per window.
+const litWindows=new Map();
 function glowWindow(c,x,y,w,h,t,a){
+ if(a>0)return brightWindow(c,x,y,w,h,t,a);
+ let tile=litWindows.get(x);
+ if(!tile){
+  const base=makeCanvas(w+40,h+40),b=base.getContext('2d');
+  b.globalCompositeOperation='screen';
+  const grad=b.createLinearGradient(20,20,20,20+h);
+  grad.addColorStop(0,'#ffe99a5a');grad.addColorStop(1,'#fbae4213');
+  b.fillStyle=grad;b.globalAlpha=.57;b.fillRect(20,20,w,h);b.globalAlpha=1;
+  const groups=Array.from({length:6},()=>{const layer=makeCanvas(w+40,h+40).getContext('2d');layer.globalCompositeOperation='screen';return layer});
+  const bulbs=[];
+  for(let i=0;i<36;i++){
+   const p=hash(i+x),u=(.09+.26*(i%4)+.055*sin(i))*w,v=(.032+Math.floor(i/4)*.109+.033*p)*h;
+   const r=1.47+p*1.34,phase=i*2.27+x*.081;
+   glow(b,20+u,20+v,6+r*1.5,'#ffc355',.38);
+   ellipse(b,20+u,20+v,r,r,i%9?'#fffbe7':i%2?'#bbf8ef':'#fff2ab');
+   glow(groups[Math.round(phase*6/TAU)%6],20+u,20+v,6+r*1.5,'#ffc355',.44);
+   bulbs.push([x+u,y+v,phase,p*3])
+  }
+  tile={base,groups,bulbs};litWindows.set(x,tile)
+ }
+ const opacity=c.globalAlpha;
+ c.drawImage(tile.base,x-20,y-20);
+ for(let i=0;i<6;i++){
+  const k=(.5+.5*cos(3.04*t+i*TAU/6))**2;
+  if(k<.005)continue;
+  c.globalAlpha=opacity*k;c.drawImage(tile.groups[i].canvas,x-20,y-20)
+ }
+ c.globalAlpha=opacity;
+ for(const [xx,yy,phase,rot] of tile.bulbs){
+  const k=(.5+.5*cos(3.04*t+phase))**2;
+  if(k>.94)glint(c,xx,yy,7*k,.99,'#ffdc87',rot)
+ }
+}
+function brightWindow(c,x,y,w,h,t,a){
  c.save();const r=c.createLinearGradient(x,y,x,y+h);r.addColorStop(0,'#ffe99a5a');r.addColorStop(1,'#fbae4213');c.fillStyle=r;c.globalAlpha=.57+.4*a;c.fillRect(x,y,w,h);c.restore();
  for(let row=0;row<9;row++)for(let col=0;col<4;col++){
    const i=row*4+col,p=hash(i+x),xx=x+(.09+.26*col+.055*sin(i))*w,yy=y+(.032+row*.109+.033*p)*h;
@@ -1914,7 +1953,7 @@ function swingDoor(c,t){
      c.save();let x=d?1453-w:1126,dy=23*sin(a);
      c.translate(x,486);
      c.transform(1,d?dy/w:-dy/w,0,1,0,d?-dy:0);
-     c.drawImage(image('hotel'),1126+d*163,486,163,303,0,0,w,303);
+     crop(c,image('hotel'),1126+d*163,486,163,303,0,0,w,303);
      c.fillStyle='#d6aa68';c.fillRect(d?0:w-4,0,4,303);
      c.fillStyle='#403328';c.fillRect(d?3:w-5,0,2,303);c.restore()
    }
@@ -2019,7 +2058,7 @@ function watch(c,t){
      let z=1+.22*p,y2=y-28*p;
      c.save();c.fillStyle='rgba(19,34,40,'+(.33*p)+')';c.fillRect(0,0,W,H);
      c.beginPath();c.roundRect(x-183*z,y2-92*z,366*z,184*z,40);c.strokeStyle='#efce91';c.lineWidth=6;c.stroke();c.clip();
-     c.drawImage(image('glasses'),x-165,y-82,330,164,x-183*z,y2-92*z,366*z,184*z);
+     crop(c,image('glasses'),x-165,y-82,330,164,x-183*z,y2-92*z,366*z,184*z);
      c.restore();
      glint(c,x-147,y-41,34,p,'#fff6bd',f);glint(c,x+167,y-84,44,p,'#fcf4cc',f*1.72);
    }
@@ -2222,7 +2261,7 @@ function ground(c,a){
 function phone(c,a){
  let r=screens[a.pose];if(!r)return;
  const [x,y,w,h]=r,face=actor('A');const [px,py]=phoneSize[a.pose];let bx=(a.face?a.bx+a.bw-(x+w)*a.bw/px:a.bx+x*a.bw/px),by=a.by+y*a.bh/py,sw=w*a.bw/px,sh=h*a.bh/py;
- c.save();c.beginPath();c.rect(bx,by,sw,sh);c.clip();c.drawImage(image(active.id),481,234,983,675,bx,by,sw,sh);
+ c.save();c.beginPath();c.rect(bx,by,sw,sh);c.clip();crop(c,image(active.id),481,234,983,675,bx,by,sw,sh);
  if(['books','snow','dior'].includes(active.id))stamp(c,face.pose,bx+sw*.48,by+sh*.95,sh*.83,face.face,0,face.ax);
  c.fillStyle='#24162377';c.fillRect(bx,by,sw,2);c.fillRect(bx,by+sh-2,sw,2);
  ellipse(c,bx+sw/2,by+sh-2,1.5,1.5,'#ffffff');c.restore()
@@ -2361,11 +2400,19 @@ function walkview(c,t){
   cam={s,x:tx,y:ty};c.translate(tx,ty);c.scale(s,s)
  }
 }
-function render(){
+const pocketScreen=matchMedia('(pointer:coarse) and (max-height:620px)');
+function fitPaper(){
+ const w=pocketScreen.matches?1280:W;
+ if(canvas.width!==w){canvas.width=w;canvas.height=w*9/16;if(loaded)render()}
+}
+fitPaper();
+window.addEventListener('resize',fitPaper);
+function render(surface=g){
  if(!active||!loaded||rendering)return;
  rendering=true;
  try{
-  let c=g,p=active.id, t=typeMotion()?clock:0;
+  let c=surface,p=active.id, t=typeMotion()?clock:0;
+  c.setTransform(c.canvas.width/W,0,0,c.canvas.height/H,0,0);
   cues();let held=hold?.moved?hold.a:null;
   for(let a of active.figures)place(a);
   let ordered=active.figures.slice().sort((a,b)=>a.drawY-b.drawY||a.order-b.order);
@@ -2430,7 +2477,7 @@ function render(){
   if(!printLock)paintButtons();
  }catch(error){
    // A broken image must never leave a translucent frame on the next page.
-   canvas.width=W;
+   surface.canvas.width=surface.canvas.width;
    throw error
  }finally{rendering=false}
 }
@@ -2454,17 +2501,17 @@ function pauseView(){
 }
 function paintButtons(){
  if(!loaded||!active)return;
- const scale=stage.clientWidth/W,scaleY=stage.clientHeight/H;
+ const width=stage.clientWidth,height=stage.clientHeight,scale=width/W,scaleY=height/H;
  const lock=lockScene()||live('fireworks',3.43)||live('present',6.36)||live('toast',1.01)&&time('toast')>.52||live('closebird',3.2);
  stage.classList.toggle('showtime',lock);
- const height=stage.clientHeight;
  for(let a of active.figures){
   const b=a.button;if(!b)continue;
   let w=max(44,a.bw*scale*.92),h=max(44,a.bh*scaleY*(a.standing?.96:active.id==='crab'&&a.slot>=3?.92:active.id==='cafe'?.65:a.slot>=2?.89:.52));
-  let l=clamp((a.bx+a.bw/2)*scale-w/2,0,stage.clientWidth-w),top=clamp(a.by*scaleY+(a.bh*scaleY-h<0?(a.bh*scaleY-h)/2:0),0,height-h);
+  let l=clamp((a.bx+a.bw/2)*scale-w/2,0,width-w),top=clamp(a.by*scaleY+(a.bh*scaleY-h<0?(a.bh*scaleY-h)/2:0),0,height-h);
   let mode=[l,top,w,h].map(x=>Math.round(10*x)/10).join(' ');
   if(b.dataset.box!==mode){
-    b.style.left=l+'px';b.style.top=top+'px';b.style.width=w+'px';b.style.height=h+'px';b.dataset.box=mode
+    b.style.transform='translate('+l.toFixed(1)+'px,'+top.toFixed(1)+'px)';
+    b.style.width=w.toFixed(1)+'px';b.style.height=h.toFixed(1)+'px';b.dataset.box=mode
   }
   const pose=active.id==='hotel'&&live('door',5.17)&&a.sequencePose?a.sequencePose:a.pose;
   if(b.dataset.pose!==pose)b.dataset.pose=pose;
@@ -2527,24 +2574,97 @@ function setFolio(){
 function keysFor(pl){
  return new Set([pl.id,...Object.keys(pages[pl.id].over).map(s=>pl.id+'-'+s),...['hello','lens','bows',...pl.sets].flatMap(k=>sheets[k])])
 }
-let aheadTimer=0;
-function prepareNext(pl){
- const net=navigator.connection;
- if(net?.saveData||/2g|3g/.test(net?.effectiveType||'')||pl.n+1>=route.length)return;
- aheadTimer=setTimeout(()=>{
-  if(!visible()||!loaded||dialog()||active.id!==pl.id)return;
-  let key=route[pl.n+1].id;
-  if(art.has(key)||wip.has(key))return;
-  const link=document.createElement('link');
-  link.rel='prefetch';link.as='image';link.href=raw(key);link.fetchPriority='low';
-  link.onload=link.onerror=()=>link.remove();
-  document.head.appendChild(link)
- },1100)
+const wire=window.parent!==window&&window.parent.bookWire;
+const sourceSizes=new WeakMap(),decoding=new Map();
+let aheadTimer=0,heading=1,nextPin=new Set(),hintPic=null;
+const dataSaver=()=>navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType||'');
+function crop(c,img,s,t,w,h,x,y,W,H){
+ const ratio=sourceSizes.get(img);
+ if(ratio){s*=ratio[0];w*=ratio[0];t*=ratio[1];h*=ratio[1]}
+ c.drawImage(img,s,t,w,h,x,y,W,H)
 }
+async function decodePart(part){
+ const {name,blob,w,h}=part;
+ if(art.has(name))return;
+ if(decoding.has(name))return decoding.get(name);
+ const job=(async()=>{
+   let pic;
+   if(window.createImageBitmap)try{pic=await createImageBitmap(blob)}catch{}
+   if(!pic){
+    const url=URL.createObjectURL(blob);
+    try{
+     pic=new Image();pic.decoding='async';
+     await new Promise((ok,bad)=>{pic.onload=ok;pic.onerror=bad;pic.src=url})
+    }finally{URL.revokeObjectURL(url)}
+   }
+   if(!pic.width)throw Error('decode '+name);
+   if(!pin.has(name)&&!nextPin.has(name)&&!currentPin.has(name)){pic.close?.();return}
+   sourceSizes.set(pic,[pic.width/w,pic.height/h]);
+   art.set(name,{img:pic,at:performance.now(),px:pic.width*pic.height})
+ })().finally(()=>decoding.delete(name));
+ decoding.set(name,job);return job
+}
+async function loadSheets(pl,low=false){
+ const keys=keysFor(pl);
+ const missing=[...keys].filter(n=>!art.has(n));
+ if(!missing.length)return;
+ if(wire){
+  const jobs=wire.groups[pl.id].map(async key=>{
+   const parts=await wire.load(key,low);
+   for(const part of parts){
+    if(!pin.has(part.name)&&!nextPin.has(part.name))continue;
+    if(!art.has(part.name))await decodePart(part)
+   }
+  });
+  const settled=await Promise.all(jobs.map(p=>p.then(()=>true,()=>false)));
+  if(low||pending!==pl.id)return;
+  if(settled.every(Boolean)&&missing.every(n=>art.has(n)))return;
+ }
+ // The individual full-size sheet is the fallback for a failed pack or unsupported reader.
+ await Promise.all(missing.filter(n=>!art.has(n)).map(cached));
+}
+function preview(pl){
+ const box=$('busy');
+ box.hidden=false;
+ if(!hintPic?.naturalWidth)return;
+ const width=hintPic.naturalWidth/4,height=hintPic.naturalHeight/7;
+ const x=(pl.n%4)*width,y=Math.floor(pl.n/4)*height;
+ g.save();g.setTransform(1,0,0,1,0,0);
+ g.drawImage(hintPic,x+1,y+1,width-2,height-2,0,0,canvas.width,canvas.height);g.restore()
+}
+function prepareNext(pl){
+ const token=opening;
+ if(dataSaver())return;
+ const next=route[(pl.n+heading+route.length)%route.length];
+ const other=route[(pl.n-heading+route.length)%route.length];
+ const later=route[(pl.n+2*heading+route.length)%route.length];
+ const valid=()=>token===opening&&visible()&&loaded&&active.id===pl.id;
+ aheadTimer=setTimeout(async()=>{
+  if(!valid())return;
+  nextPin=keysFor(next);
+  trim();
+  try{await loadSheets(next,true)}catch{} // normal navigation will retry
+  if(!valid())return;
+  trim();
+  if(!hintPic){
+   hintPic=new Image();hintPic.decoding='async';hintPic.fetchPriority='low';
+   hintPic.src=wire?wire.map:raw('stops');
+   if(wire)hintPic.onerror=()=>{hintPic.onerror=null;hintPic.src=raw('stops');thumbURL=hintPic.src}
+  }
+  if(!wire)return;
+  // Only keep the next scene decoded. Two further neighbours are cheap compressed bytes.
+  for(const item of [later,other]){
+   if(!valid()||dialog())return;
+   await Promise.all(wire.groups[item.id].map(k=>wire.load(k,true).catch(()=>null)))
+  }
+ },100);
+}
+
 async function openScene(key,again=false){
- clearTimeout(aheadTimer);
  const id=BY[key]?key:HOME,pl=BY[id];
  if(active&&id===active.id&&!again&&loaded)return;
+ clearTimeout(aheadTimer);nextPin.clear();
+ if(active&&pl.n!==active.n)heading=(pl.n+route.length-active.n)%route.length===route.length-1?-1:1;
  const ticket=++opening;let future=keysFor(pl);
  if(heldNow())release(true);
  if(active&&loaded)remember();
@@ -2553,15 +2673,15 @@ async function openScene(key,again=false){
  say('');over='';focusCell='';$('fromHere').disabled=$('fromTouch').disabled=true;$('picture').disabled=true;$('resetAll').disabled=true;$('people').replaceChildren();$('traces').replaceChildren();
  $('cast').inert=true;$('poi').inert=true;$('turnAgain').hidden=true;
  const box=$('busy');box.querySelector('span').textContent='正在展开'+pl.title;box.hidden=!!active;
- let wait=setTimeout(()=>{if(ticket===opening&&!loaded)box.hidden=false},420);
+ let wait=setTimeout(()=>{if(ticket===opening&&!loaded)preview(pl)},145);
  try{
-   trim();await Promise.all([...future].map(cached));
+   trim();await loadSheets(pl);
    if(ticket!==opening)return;
    currentPin=future;clock=0;poseCache={};active=init(pl,!again);active.energy=-55;
    loaded=true;pending='';box.hidden=true;$('cast').inert=false;$('poi').inert=false;
    $('picture').disabled=false;$('resetAll').disabled=false;stage.setAttribute('aria-busy','false');
    setFolio();wake();trim();prepareNext(pl);requestAnimationFrame(()=>{if(parent!==window)parent.postMessage('book-ready',location.origin)});
-   if(!again&&canvas.animate&&typeMotion())canvas.animate([{opacity:.65},{opacity:1}],{duration:290,easing:'ease-out'});
+   if(!again&&canvas.animate&&typeMotion())canvas.animate([{opacity:.82},{opacity:1}],{duration:170,easing:'ease-out'});
  }catch(e){
    if(ticket!==opening)return;
    if(parent!==window)parent.postMessage('book-ready',location.origin);console.error(e);loaded=false;box.hidden=false;box.querySelector('span').textContent='这一页还没打开';$('turnAgain').hidden=false
@@ -2822,7 +2942,7 @@ function mapDay(day){
  sheet.querySelectorAll('[data-trip]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.trip===day));
  const n=list.filter(a=>a.spots.some(s=>seen.has(a.id+'~'+s.key))).length;
  $('collect').textContent='点亮 '+n+' / '+list.length+' 站';
- const book=thumbURL??(thumbURL=raw('stops'));
+ const book=thumbURL??(thumbURL=wire?wire.map:raw('stops'));
  for(let s of list){
   const el=document.createElement('button'),b=document.createElement('b'),span=document.createElement('span');
   el.className='stop';el.dataset.to=s.id;el.setAttribute('aria-current',s===target?'true':s.id===target.id?'true':'false');
@@ -2858,10 +2978,8 @@ function postcard(){
  if(heldNow())release(true);
  if(lockScene()){endCloseup();render()}
  if(live('toast',1.08))active.fx.toast=-80;
- printLock=true;render();
  const print=makeCanvas(W,H),p=print.getContext('2d',{alpha:false});
- p.drawImage(canvas,0,0);
- printLock=false;
+ printLock=true;try{render(p)}finally{printLock=false}
  // Narrow gold print edge, no browser controls, labels or guide stars.
  p.lineWidth=2;p.strokeStyle='#ffdd9bca';p.strokeRect(10,10,W-20,H-20);
  p.strokeStyle='#513212a8';p.strokeRect(13,13,W-26,H-26);
